@@ -1,0 +1,31 @@
+import { encodeJpeg } from './jpeg.js';
+
+export const BLOCK = 8192; // badges appear to allocate storage in 8 KB blocks
+const HEADER = 4; // length prefix stored with each picture
+const MIN_QUALITY = 10;
+const MAX_QUALITY = 95;
+
+/** Storage a picture occupies once it is on the badge. */
+export const storedSize = (bytes) => Math.ceil((bytes + HEADER) / BLOCK) * BLOCK;
+
+/** Largest whole-block size that respects both the user's choice and the fullest badge. */
+export function sizeBudget(wanted, freeSpaces = []) {
+  const free = Math.min(...freeSpaces.filter((f) => f !== null), Infinity);
+  return Math.max(BLOCK, Math.min(wanted, free === Infinity ? wanted : Math.floor(free / BLOCK) * BLOCK));
+}
+
+/** Best-looking JPEG that fits the budget. `fits` is false if even the lowest quality is too big. */
+export function compressToFit(pixels, budget) {
+  let low = MIN_QUALITY;
+  let high = MAX_QUALITY;
+  let best = null;
+  while (low <= high) {
+    const quality = (low + high) >> 1;
+    const bytes = encodeJpeg(pixels, quality);
+    if (bytes.length + HEADER <= budget) {
+      best = { bytes, quality, fits: true };
+      low = quality + 1;
+    } else high = quality - 1;
+  }
+  return best ?? { bytes: encodeJpeg(pixels, MIN_QUALITY), quality: MIN_QUALITY, fits: false };
+}

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>E-Badge</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='13' fill='%236a3fd0' stroke='%23b9a6f0' stroke-width='4'/></svg>">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <p id="unsupported" class="banner" hidden>This browser can't connect to badges. Open this page in Chrome or Edge on a computer or Android phone, over HTTPS or localhost.</p>
+  <main>
+    <section class="editor" aria-label="Picture">
+      <div class="badge">
+        <canvas id="crop" width="720" height="720" tabindex="0" aria-label="Picture position. Drag or use the arrow keys to move it."></canvas>
+        <p class="hint">Choose a picture, or drop one here</p>
+      </div>
+      <div class="controls">
+        <button id="choose" type="button">Choose picture</button>
+        <button id="rotate" type="button">Rotate</button>
+        <input id="file" type="file" accept="image/*" hidden>
+        <label>Zoom <input id="zoom" type="range" min="1" max="6" step="0.01" value="1"></label>
+        <label>File size
+          <select id="target">
+            <option value="8192">Smallest, 8 KB</option>
+            <option value="16384" selected>Balanced, 16 KB</option>
+            <option value="32768">Best quality, 32 KB</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h1>E-Badge</h1>
+      <div class="result">
+        <img id="preview" alt="The picture as the badge will show it" width="96" height="96">
+        <p><strong>On the badge</strong><br><span id="size"></span> <span id="fit"></span></p>
+      </div>
+      <div class="heading">
+        <h2>Badges</h2>
+        <button id="add" type="button">Add badge</button>
+      </div>
+      <p id="empty">Turn on your badge, unplug it and close SuperBand on your phone. Then add it here.</p>
+      <ul id="badges"></ul>
+      <div class="send">
+        <button id="send" class="primary" type="button">Send picture</button>
+        <p id="message" role="status"></p>
+      </div>
+      <section id="history-section" hidden>
+        <h2>Sent from this browser</h2>
+        <p class="note">The badge can't list its own pictures, so this shows what you've sent, not what's on it now.</p>
+        <ul id="history"></ul>
+      </section>
+    </section>
+  </main>
+
+  <template id="badge-row">
+    <li>
+      <input type="checkbox" data-part="select">
+      <div>
+        <input type="text" data-part="name" aria-label="Badge name" maxlength="30" spellcheck="false">
+        <p data-part="details"></p>
+        <p data-part="note"></p>
+        <progress data-part="progress" max="1" aria-label="Upload progress"></progress>
+      </div>
+      <button type="button" data-part="connect"></button>
+    </li>
+  </template>
+
+  <template id="history-row">
+    <li class="sent">
+      <img data-part="image" alt="" width="56" height="56">
+      <div>
+        <time data-part="when"></time>
+        <p data-part="where"></p>
+      </div>
+      <div class="actions">
+        <button type="button" data-part="reuse">Use</button>
+        <button type="button" data-part="remove" aria-label="Remove from history">Remove</button>
+      </div>
+    </li>
+  </template>
+</body>
+</html>
