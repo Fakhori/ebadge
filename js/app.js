@@ -1,5 +1,5 @@
-import { FPS, MAX_FRAMES, openAnimation, suggestMotion } from './animation.js';
-import { aviFrames, isAvi } from './avi.js';
+import { DEFAULT_FPS, MAX_SECONDS, openAnimation, suggestMotion } from './animation.js';
+import { aviFps, aviFrames, isAvi } from './avi.js';
 import { Cropper } from './cropper.js';
 import { compressAnimation, compressToFit, sizeBudget, storedSize } from './compress.js';
 import { driverFor, requestOptions } from './drivers/index.js';
@@ -9,7 +9,10 @@ const SIZE = 240;
 const CONNECT_TIMEOUT = 25000;
 const FILE_SIZES = {
   picture: [[8192, 'Smallest, 8 KB'], [16384, 'Balanced, 16 KB'], [32768, 'Best quality, 32 KB']],
-  animation: [[24576, 'Smallest, 24 KB'], [40960, 'Balanced, 40 KB'], [65536, 'Best quality, 64 KB']],
+  // More frames need more room to look as good.
+  3: [[24576, 'Smallest, 24 KB'], [40960, 'Balanced, 40 KB'], [65536, 'Best quality, 64 KB']],
+  6: [[49152, 'Smallest, 48 KB'], [81920, 'Balanced, 80 KB'], [131072, 'Best quality, 128 KB']],
+  10: [[81920, 'Smallest, 80 KB'], [139264, 'Balanced, 136 KB'], [221184, 'Best quality, 216 KB']],
 };
 const $ = (id) => document.getElementById(id);
 
@@ -22,6 +25,8 @@ let previews = []; // one URL per encoded frame
 let opening = 0;
 let encoding = 0;
 let playhead = 0;
+let fps = DEFAULT_FPS;
+let sizes = 'picture';
 let sending = false;
 let encodeTimer;
 let encodedBudget = 0;
@@ -77,26 +82,30 @@ function encodeFrames(job) {
     if (!blob) throw new Error('A frame could not be compressed.');
     return new Uint8Array(await blob.arrayBuffer());
   };
-  const format = { fps: FPS, width: SIZE, height: SIZE };
+  const format = { fps, width: SIZE, height: SIZE };
   return compressAnimation(encodeFrame, frames.length, encodedBudget, format, () => job !== encoding);
 }
 
 const noun = () => (frames.length ? 'animation' : 'picture');
 
+function offerSizes(kind) {
+  if (kind === sizes) return;
+  const level = sizes === 'picture' || kind === 'picture' ? 1 : $('target').selectedIndex;
+  $('target').replaceChildren(...FILE_SIZES[kind].map(([bytes, label]) => new Option(label, bytes)));
+  $('target').selectedIndex = level;
+  sizes = kind;
+}
+
 /** Show a still picture, or the badge frames of an animation. */
 function show(image, badgeFrames = [], source = null) {
   if (animation !== source) animation?.close();
   animation = source;
-  const kind = badgeFrames.length ? 'animation' : 'picture';
-  if (kind !== noun()) {
-    $('target').replaceChildren(...FILE_SIZES[kind].map(([bytes, label]) => new Option(label, bytes)));
-    $('target').selectedIndex = 1;
-  }
+  offerSizes(badgeFrames.length ? fps : 'picture');
   frames = badgeFrames;
   previews.forEach((url) => URL.revokeObjectURL(url));
   previews = [];
   playhead = 0;
-  $('motion-field').hidden = !source;
+  $('motion-field').hidden = $('fps-field').hidden = !source;
   describeClip();
   document.body.classList.add('has-image');
   cropper.load(image);
@@ -106,11 +115,10 @@ function show(image, badgeFrames = [], source = null) {
 function describeClip() {
   const seconds = (n) => `${Math.round(n * 10) / 10} s`;
   let text = '';
-  if (frames.length) text = `Plays ${frames.length} frames in ${seconds(frames.length / FPS)}.`;
+  if (frames.length) text = `Plays ${frames.length} frames in ${seconds(frames.length / fps)}.`;
   if (animation) {
-    const limit = MAX_FRAMES / FPS;
     if ($('motion').value === 'whole') text += ` The original lasts ${seconds(animation.seconds)}.`;
-    else if (animation.seconds > limit + 0.2) text += ` Only the first ${seconds(limit)} of ${seconds(animation.seconds)} is included.`;
+    else if (animation.seconds > MAX_SECONDS + 0.2) text += ` Only the first ${seconds(MAX_SECONDS)} of ${seconds(animation.seconds)} is included.`;
   }
   $('clip').textContent = text;
 }
@@ -118,9 +126,12 @@ function describeClip() {
 async function changeMotion() {
   const source = animation;
   const job = ++opening;
+  const rate = Number($('fps').value);
   try {
-    const picked = await source.frames($('motion').value);
+    const picked = await source.frames($('motion').value, rate);
     if (job !== opening) return;
+    fps = rate;
+    offerSizes(fps);
     frames = picked;
     playhead = 0;
     describeClip();
@@ -138,10 +149,12 @@ async function choose(file) {
   try {
     source = await openAnimation(file);
     if (source) {
-      const motion = suggestMotion(source.delays);
-      const picked = await source.frames(motion);
+      const rate = Number($('fps').value);
+      const motion = suggestMotion(source.delays, rate);
+      const picked = await source.frames(motion, rate);
       if (job !== opening || sending) { source.close(); return; }
       $('motion').value = motion;
+      fps = rate;
       show(picked[0], picked, source);
     } else {
       const image = await createImageBitmap(file, { imageOrientation: 'from-image' });
@@ -160,11 +173,13 @@ async function reuse(bytes) {
   const job = ++opening;
   const images = await Promise.all(aviFrames(bytes).map((f) => createImageBitmap(new Blob([f], { type: 'image/jpeg' }))));
   if (job !== opening || sending) return;
+  fps = aviFps(bytes);
   show(images[0], images);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function play() {
+  setTimeout(play, 1000 / fps);
   if (!frames.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   playhead = (playhead + 1) % frames.length;
   cropper.show(frames[playhead]);
@@ -309,7 +324,7 @@ function render() {
   }
   if (cropper.image && !sending && budget() !== encodedBudget) scheduleEncode();
   $('empty').hidden = badges.length > 0;
-  for (const id of ['zoom', 'rotate', 'target', 'motion']) $(id).disabled = !cropper.image || sending;
+  for (const id of ['zoom', 'rotate', 'target', 'motion', 'fps']) $(id).disabled = !cropper.image || sending;
   $('choose').disabled = sending;
   for (const b of $('history').querySelectorAll('button')) b.disabled = sending;
   $('add').disabled = sending || !navigator.bluetooth;
@@ -347,14 +362,14 @@ $('file').addEventListener('change', (e) => { choose(e.target.files[0]); e.targe
 $('zoom').addEventListener('input', (e) => cropper.setZoom(Number(e.target.value)));
 $('rotate').addEventListener('click', () => cropper.rotate());
 $('target').addEventListener('change', scheduleEncode);
-$('motion').addEventListener('change', changeMotion);
+for (const id of ['motion', 'fps']) $(id).addEventListener('change', changeMotion);
 $('add').addEventListener('click', addBadge);
 $('send').addEventListener('click', send);
 addEventListener('dragover', (e) => e.preventDefault());
 addEventListener('drop', (e) => { e.preventDefault(); choose(e.dataTransfer.files[0]); });
 addEventListener('paste', (e) => choose([...e.clipboardData.files][0]));
 addEventListener('beforeunload', (e) => { if (sending) e.preventDefault(); });
-setInterval(play, 1000 / FPS);
+play();
 
 $('unsupported').hidden = !!navigator.bluetooth;
 render();

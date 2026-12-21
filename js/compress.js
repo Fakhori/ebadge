@@ -5,6 +5,7 @@ export const BLOCK = 8192; // badges appear to allocate storage in 8 KB blocks
 const HEADER = 4; // length prefix stored with each picture
 const MIN_QUALITY = 10;
 const MAX_QUALITY = 95;
+const MAX_ANIMATION_QUALITY = 80; // beyond this, moving frames only get slower to send
 
 /** Storage a picture occupies once it is on the badge. */
 export const storedSize = (bytes) => Math.ceil((bytes + HEADER) / BLOCK) * BLOCK;
@@ -41,7 +42,7 @@ export async function compressAnimation(encodeFrame, count, budget, format, canc
     return encodeAvi(frames, format);
   };
   let low = MIN_QUALITY;
-  let high = MAX_QUALITY;
+  let high = MAX_ANIMATION_QUALITY;
   let best = null;
   while (low <= high) {
     const quality = (low + high) >> 1;

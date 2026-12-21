@@ -41,6 +41,10 @@ const idAt = (bytes, at) => String.fromCharCode(...bytes.subarray(at, at + 4));
 
 export const isAvi = (bytes) => idAt(bytes, 0) === 'RIFF' && idAt(bytes, 8) === 'AVI ';
 
+/** Playback rate of an AVI made by encodeAvi(). */
+export const aviFps = (bytes) =>
+  Math.round(1e6 / new DataView(bytes.buffer, bytes.byteOffset).getUint32(32, true));
+
 /** The JPEG frames inside an AVI made by encodeAvi(). */
 export function aviFrames(bytes) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pickFrames, suggestMotion } from '../js/animation.js';
-import { aviFrames, encodeAvi, isAvi } from '../js/avi.js';
+import { aviFps, aviFrames, encodeAvi, isAvi } from '../js/avi.js';
 import { compressAnimation } from '../js/compress.js';
 
 const format = { fps: 3, width: 240, height: 240 };
@@ -23,6 +23,14 @@ test('whole animation covers everything', () => {
   const long = pickFrames(delays(150, 100), 'whole');
   assert.equal(long.length, 15);
   assert.deepEqual([long[0], long[1], long.at(-1)], [0, 10, 140]);
+});
+
+test('higher frame rates add frames without changing the speed', () => {
+  assert.deepEqual(pickFrames(delays(10, 100), 'real', 10), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.equal(pickFrames(delays(200, 100), 'real', 10).length, 50);
+  assert.deepEqual(pickFrames(delays(2, 500), 'whole', 6), [0, 0, 0, 1, 1, 1]);
+  assert.equal(pickFrames(delays(150, 100), 'whole', 6).length, 30);
+  assert.equal(aviFps(encodeAvi([Uint8Array.of(1)], { ...format, fps: 6 })), 6);
 });
 
 test('suggests the motion that keeps the animation recognisable', () => {
