@@ -1,3 +1,4 @@
+import { encodeAvi } from './avi.js';
 import { encodeJpeg } from './jpeg.js';
 
 export const BLOCK = 8192; // badges appear to allocate storage in 8 KB blocks
@@ -28,4 +29,28 @@ export function compressToFit(pixels, budget) {
     } else high = quality - 1;
   }
   return best ?? { bytes: encodeJpeg(pixels, MIN_QUALITY), quality: MIN_QUALITY, fits: false };
+}
+
+/**
+ * Best-looking animation that fits the budget, with every frame at the same quality.
+ * encodeFrame(i, quality) resolves to frame i as JPEG bytes. Resolves to null if cancelled.
+ */
+export async function compressAnimation(encodeFrame, count, budget, format, cancelled = () => false) {
+  const encode = async (quality) => {
+    const frames = await Promise.all(Array.from({ length: count }, (_, i) => encodeFrame(i, quality)));
+    return encodeAvi(frames, format);
+  };
+  let low = MIN_QUALITY;
+  let high = MAX_QUALITY;
+  let best = null;
+  while (low <= high) {
+    const quality = (low + high) >> 1;
+    const bytes = await encode(quality);
+    if (cancelled()) return null;
+    if (bytes.length + HEADER <= budget) {
+      best = { bytes, quality, fits: true };
+      low = quality + 1;
+    } else high = quality - 1;
+  }
+  return best ?? { bytes: await encode(MIN_QUALITY), quality: MIN_QUALITY, fits: false };
 }

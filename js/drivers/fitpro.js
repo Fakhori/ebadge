@@ -10,6 +10,9 @@ const CHUNK_SIZE = 5000;
 const ACCEPTED = 1000; // 1000 = start accepted, 1000 + n = chunk n accepted
 const DONE = 2;
 
+export const PICTURE = 2; // JPEG
+export const ANIMATION = 1; // Motion JPEG AVI
+
 const REFUSALS = {
   1: 'The badge could not verify the picture. Send it again.',
   3: 'The battery is too low. Charge the badge, unplug it, then send again.',
@@ -34,15 +37,15 @@ export function frame(module, command, payload = []) {
 }
 
 /** One message per step, exactly as the official app sends them. */
-export function uploadFrames(jpeg) {
-  const blob = Uint8Array.from([...u32(jpeg.length), ...jpeg]);
+export function uploadFrames(file, type = PICTURE) {
+  const blob = Uint8Array.from([...u32(file.length), ...file]);
   const chunks = [];
   for (let at = 0; at < blob.length; at += CHUNK_SIZE) {
     const body = [...u16(chunks.length + 1), ...blob.subarray(at, at + CHUNK_SIZE)];
     chunks.push(frame(DIAL, 1, [...body, ...u32(sum(body))]));
   }
   return {
-    start: frame(DIAL, 2, [...u32(5538), 2, 8, 0, 0, 0, ...u32(blob.length), 0, 0, 0, 0]),
+    start: frame(DIAL, 2, [...u32(5538), type, 8, 0, 0, 0, ...u32(blob.length), 0, 0, 0, 0]),
     chunks,
     finish: frame(DIAL, 3, u32(sum(blob))),
   };
@@ -122,25 +125,34 @@ export class FitProSession {
     return this.#exchange(frame(INFO, 4), INFO, 4, (p) => (p.length >= 8 ? readU32(p, 4) : null));
   }
 
-  #step(message, expected) {
-    return this.#exchange(message, INFO, 1, (p) => {
+  async #step(message, expected, name) {
+    const replies = [];
+    const reply = this.#exchange(message, INFO, 1, (p) => {
       if (p.length < 4) return undefined;
       const status = readU32(p, 0);
+      replies.push(status);
       if (status === expected) return status;
       if (REFUSALS[status]) throw new Error(REFUSALS[status]);
       return undefined; // a repeat of an earlier status
     });
+    try {
+      return await reply;
+    } catch (e) {
+      // Say where it stopped, since that is what tells one protocol problem from another.
+      e.message += ` (Stopped at: ${name}. Badge replied: ${replies.join(', ') || 'nothing'}.)`;
+      throw e;
+    }
   }
 
-  async upload(jpeg, onProgress = () => {}) {
-    const { start, chunks, finish } = uploadFrames(jpeg);
+  async upload(file, onProgress = () => {}, type = PICTURE) {
+    const { start, chunks, finish } = uploadFrames(file, type);
     onProgress(0);
-    await this.#step(start, ACCEPTED);
+    await this.#step(start, ACCEPTED, 'start');
     for (let i = 0; i < chunks.length; i++) {
-      await this.#step(chunks[i], ACCEPTED + i + 1);
+      await this.#step(chunks[i], ACCEPTED + i + 1, `part ${i + 1} of ${chunks.length}`);
       onProgress((i + 1) / (chunks.length + 1));
     }
-    await this.#step(finish, DONE);
+    await this.#step(finish, DONE, 'final check');
     onProgress(1);
   }
 }

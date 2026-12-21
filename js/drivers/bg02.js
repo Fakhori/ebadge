@@ -1,5 +1,6 @@
+import { isAvi } from '../avi.js';
 import { storedSize } from '../compress.js';
-import { FitProSession } from './fitpro.js';
+import { ANIMATION, FitProSession, PICTURE } from './fitpro.js';
 
 const UART = '7e400001-b5a3-f393-e0a9-e50e24dcca9d';
 const UART_WRITE = '7e400002-b5a3-f393-e0a9-e50e24dcca9d';
@@ -52,7 +53,7 @@ export const bg02 = {
         if (free !== null && free < storedSize(bytes.length)) {
           throw new Error('Not enough space on the badge. Delete a picture on it, then send again.');
         }
-        await session.upload(bytes, onProgress);
+        await session.upload(bytes, onProgress, isAvi(bytes) ? ANIMATION : PICTURE);
         this.info.free = await session.freeBytes().catch(() => null);
       },
     };

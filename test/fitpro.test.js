@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FitProSession, frame, uploadFrames } from '../js/drivers/fitpro.js';
+import { ANIMATION, FitProSession, frame, uploadFrames } from '../js/drivers/fitpro.js';
 
 const hex = (b) => Buffer.from(b).toString('hex');
 const bytes = (h) => Uint8Array.from(Buffer.from(h, 'hex'));
@@ -35,6 +35,13 @@ test('start frame matches the official app capture', () => {
   assert.equal(hex(uploadFrames(new Uint8Array(0x2bb1)).start), 'cd00161f01020011000015a2020800000000002bb500000000');
 });
 
+test('animations differ from pictures only in the upload type', () => {
+  const file = new Uint8Array(0x2bb1);
+  const animation = uploadFrames(file, ANIMATION);
+  assert.equal(hex(animation.start), 'cd00161f01020011000015a2010800000000002bb500000000');
+  assert.deepEqual(animation.chunks, uploadFrames(file).chunks);
+});
+
 test('reads screen and storage, including split notifications', async () => {
   for (const split of [false, true]) {
     const { session } = badge({ split });
@@ -59,6 +66,12 @@ test('explains a refusal', async () => {
 
 test('times out instead of hanging when the badge goes quiet', async () => {
   await assert.rejects(badge({ status: (s) => (s === 1001 ? null : s) }).session.upload(new Uint8Array(10)), /stopped responding/);
+});
+
+test('says which step failed and what the badge answered', async () => {
+  const odd = badge({ status: (s) => (s === 1002 ? 77 : s) });
+  await assert.rejects(odd.session.upload(new Uint8Array(6000)), /part 2 of 2\. Badge replied: 77/);
+  await assert.rejects(badge({ status: () => null }).session.upload(new Uint8Array(10)), /start\. Badge replied: nothing/);
 });
 
 test('fails at once when the link drops', async () => {

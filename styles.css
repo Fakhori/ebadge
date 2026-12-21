@@ -37,7 +37,7 @@ input[type=range] { width: 130px; accent-color: var(--accent); }
 .result { display: none; align-items: center; gap: 16px; }
 .has-image .result { display: flex; }
 .result img { border-radius: 50%; background: #000; }
-#size, #fit, #empty, .note, [data-part=where], [data-part=details] { color: var(--muted); }
+#size, #fit, #clip, #empty, .note, [data-part=where], [data-part=details] { color: var(--muted); }
 .heading { display: flex; justify-content: space-between; align-items: center; }
 ul { list-style: none; }
 li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 12px; padding: 16px 0; border-top: 1px solid var(--line); }

@@ -40,6 +40,12 @@ export class Cropper {
     this.#update();
   }
 
+  /** Swap in another frame of the same animation, keeping the framing. */
+  show(image) {
+    this.image = image;
+    this.#draw(this.canvas.getContext('2d'), this.canvas.width);
+  }
+
   setZoom(zoom) {
     const next = Math.min(MAX_ZOOM, Math.max(1, zoom));
     this.x *= next / this.zoom;
@@ -54,11 +60,16 @@ export class Cropper {
     this.#update();
   }
 
-  pixels(size) {
+  /** The framed picture, or another frame of the same animation, as a square canvas. */
+  render(size, image = this.image) {
     const c = document.createElement('canvas');
     c.width = c.height = size;
-    this.#draw(c.getContext('2d', { willReadFrequently: true }), size);
-    return c.getContext('2d').getImageData(0, 0, size, size);
+    this.#draw(c.getContext('2d', { willReadFrequently: true }), size, image);
+    return c;
+  }
+
+  pixels(size) {
+    return this.render(size).getContext('2d').getImageData(0, 0, size, size);
   }
 
   #scale() { return this.zoom / Math.min(this.image.width, this.image.height); }
@@ -96,7 +107,7 @@ export class Cropper {
     this.onChange();
   }
 
-  #draw(ctx, size) {
+  #draw(ctx, size, image = this.image) {
     const s = this.#scale() * size;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#000';
@@ -104,7 +115,7 @@ export class Cropper {
     ctx.imageSmoothingQuality = 'high';
     ctx.translate(size * (0.5 + this.x), size * (0.5 + this.y));
     ctx.rotate((this.turns * Math.PI) / 2);
-    ctx.drawImage(this.image, (-this.image.width * s) / 2, (-this.image.height * s) / 2, this.image.width * s, this.image.height * s);
+    ctx.drawImage(image, (-image.width * s) / 2, (-image.height * s) / 2, image.width * s, image.height * s);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 }

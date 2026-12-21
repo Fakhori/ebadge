@@ -1,6 +1,6 @@
 # E-Badge
 
-Send pictures to round Bluetooth e-badges from Chrome or Edge, on a computer or an Android phone. Pictures are processed in the browser and go straight to the badge.
+Send pictures and GIFs to round Bluetooth e-badges from Chrome or Edge, on a computer or an Android phone. Pictures are processed in the browser and go straight to the badge.
 
     npm start     # then open http://localhost:8787
     npm test
@@ -13,7 +13,14 @@ Live at https://inquid.github.io/ebadge/ (works on Android Chrome). There is not
 2. Add the badge, choose a picture and frame it.
 3. Pick a file size and send. Tick several badges to send to all of them, one after another.
 
-Any picture Chrome can open works (JPG, PNG, WebP, AVIF, or the first frame of a GIF). It is cropped, resized to 240×240 and compressed to the best quality that fits the chosen size, or less if a selected badge is low on space.
+Any picture Chrome can open works (JPG, PNG, WebP or AVIF). It is cropped, resized to 240×240 and compressed to the best quality that fits the chosen size, or less if a selected badge is low on space.
+
+## GIFs and other animations
+
+Drop in an animated GIF, WebP, AVIF or PNG and frame it like a picture. The browser converts it to what the official app sends: a silent 240×240 Motion JPEG AVI at 3 frames per second, up to 15 frames (5 seconds). Nothing longer or faster is known to work.
+
+- **Original speed** keeps the timing and stops after 5 seconds.
+- **Whole animation** fits in the whole thing, so long GIFs play faster and very short ones play slower.
 
 ## Sent history
 
@@ -26,6 +33,8 @@ Pictures you send are remembered in this browser (up to 40), so you can reuse or
 | BG02 | LJ733_MB_V1.1 | V34062 | Same upload sequence confirmed on hardware |
 
 To add a family, write a driver like `js/drivers/bg02.js` and list it in `js/drivers/index.js`. The app never touches firmware updates; keep it that way, since a bad one can brick a badge.
+
+Animations use upload type 1 instead of 2, as documented by the second reference below. Playback has been confirmed on a BG02.
 
 ## Protocol references
 

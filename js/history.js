@@ -3,7 +3,7 @@
 const KEY = 'sent-history';
 const LIMIT = 40;
 
-const toBase64 = (bytes) => btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''));
+export const toBase64 = (bytes) => btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''));
 export const fromBase64 = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 
 export class History {
@@ -13,8 +13,8 @@ export class History {
   }
 
   /** Record a picture sent to some badges. Sending the same picture again updates its entry. */
-  add(jpeg, badges, at = Date.now()) {
-    const data = toBase64(jpeg);
+  add(bytes, badges, at = Date.now()) {
+    const data = toBase64(bytes);
     const existing = this.items.find((item) => item.data === data);
     const item = existing ?? { id: `${at}-${Math.random().toString(36).slice(2, 8)}`, data, badges: [] };
     item.at = at;

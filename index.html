@@ -14,7 +14,7 @@
     <section class="editor" aria-label="Picture">
       <div class="badge">
         <canvas id="crop" width="720" height="720" tabindex="0" aria-label="Picture position. Drag or use the arrow keys to move it."></canvas>
-        <p class="hint">Choose a picture, or drop one here</p>
+        <p class="hint">Choose a picture or GIF, or drop one here</p>
       </div>
       <div class="controls">
         <button id="choose" type="button">Choose picture</button>
@@ -28,6 +28,12 @@
             <option value="32768">Best quality, 32 KB</option>
           </select>
         </label>
+        <label id="motion-field" hidden>Motion
+          <select id="motion">
+            <option value="real">Original speed</option>
+            <option value="whole">Whole animation</option>
+          </select>
+        </label>
       </div>
     </section>
 
@@ -35,7 +41,7 @@
       <h1>E-Badge</h1>
       <div class="result">
         <img id="preview" alt="The picture as the badge will show it" width="96" height="96">
-        <p><strong>On the badge</strong><br><span id="size"></span> <span id="fit"></span></p>
+        <p><strong>On the badge</strong><br><span id="size"></span> <span id="fit"></span> <span id="clip"></span></p>
       </div>
       <div class="heading">
         <h2>Badges</h2>
@@ -45,6 +51,7 @@
       <ul id="badges"></ul>
       <div class="send">
         <button id="send" class="primary" type="button">Send picture</button>
+        <p id="why" class="note"></p>
         <p id="message" role="status"></p>
       </div>
       <section id="history-section" hidden>
