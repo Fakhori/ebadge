@@ -19,7 +19,7 @@ Any picture Chrome can open works (JPG, PNG, WebP or AVIF). It is cropped, resiz
 
 Drop in an animated GIF, WebP, AVIF or PNG and frame it like a picture. The browser converts it to what the official app sends: a silent 240×240 Motion JPEG AVI, up to 5 seconds long.
 
-- **Smoothness** can be 3 (the official app's rate), 6 or 10 frames per second. All three play smoothly on a BG02. Lower rates make smaller files that send faster, and are worth trying if another badge stutters.
+- **Smoothness** can be 3 (the official app's rate), 6 (the default) or 10 frames per second. 10 is experimental: it has played smoothly on one BG02, but makes the biggest files and may not suit every badge. Lower rates send faster.
 
 - **Original speed** keeps the timing and stops after 5 seconds.
 - **Whole animation** fits in the whole thing, so long GIFs play faster and very short ones play slower.
